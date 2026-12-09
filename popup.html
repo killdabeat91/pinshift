@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PinShift</title>
+  <link rel="stylesheet" href="lib/leaflet.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="shell">
+    <!-- MINIMALIST APPLE / SPACEX TOP BAR (46px) -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <img class="brand-icon" src="icons/icon48.png" width="24" height="24" alt="" aria-hidden="true">
+        <span class="brand-title">PINSHIFT</span>
+
+        <div id="statusChip" class="status-chip">
+          <span class="status-dot"></span>
+          <span id="statusLabel">Real GPS</span>
+        </div>
+      </div>
+
+      <nav class="view-switch" aria-label="Navigation">
+        <button id="navMap" class="view-btn active" type="button">
+          <span id="navMapText">Map</span>
+        </button>
+        <button id="navSaved" class="view-btn" type="button">
+          <span id="navSavedText">Saved</span>
+          <span id="savedCountPill" class="count-pill hidden">0</span>
+        </button>
+      </nav>
+
+      <div class="topbar-right">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang="vi">VI</button>
+          <button type="button" class="lang-btn active" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="zh">中文</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN STAGE (542px x 640px) -->
+    <main class="stage">
+      <!-- VIEW 1: FULL-BLEED LEAFLET OPENSTREETMAP -->
+      <section id="tabPanelMap" class="panel active" aria-label="Map">
+        <div id="mapCanvas" class="map-canvas"></div>
+
+        <!-- Floating Search Bar (Address + Direct Lat,Lng + Quick Cities) -->
+        <div class="map-search-wrap">
+          <div class="search-bar">
+            <svg class="search-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
+            <input
+              type="text"
+              id="searchInput"
+              class="search-input"
+              placeholder="Search place or paste lat, lng..."
+              autocomplete="off"
+            >
+            <button id="clearSearchBtn" class="ghost-ico hidden" type="button">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <path d="M18 6 6 18M6 6l12 12"/>
+              </svg>
+            </button>
+            <button id="locateMeBtn" class="ghost-ico" type="button" title="Locate my real position">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+              </svg>
+            </button>
+            <button id="searchBtn" class="search-submit" type="button">Search</button>
+          </div>
+
+          <div id="searchResults" class="search-dropdown hidden" role="listbox"></div>
+        </div>
+
+        <!-- Light / Dark Map Toggle -->
+        <button id="mapThemeBtn" class="map-fab" type="button" title="Toggle Light / Dark map">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+        </button>
+
+        <!-- Floating Bottom Control Dock -->
+        <div id="controlDock" class="map-dock">
+          <div class="dock-info">
+            <div class="dock-loc-row">
+              <span id="locationLabel" class="dock-name">Ho Chi Minh City</span>
+              <button id="bookmarkBtn" class="micro-btn" type="button" title="Save this location">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1L12 2Z"/>
+                </svg>
+              </button>
+              <button id="copyCoordsBtn" class="micro-btn" type="button" title="Copy coordinates">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+                </svg>
+              </button>
+            </div>
+            <code id="coordsText" class="dock-coords">10.776900, 106.700900</code>
+          </div>
+
+          <label id="autoReloadWrap" class="apple-switch">
+            <span id="autoReloadLabel" class="switch-text">Auto reload</span>
+            <span class="switch-track">
+              <input type="checkbox" id="autoReloadCheck" checked>
+              <span class="switch-knob"></span>
+            </span>
+          </label>
+
+          <div class="dock-cta">
+            <button id="stopBtn" class="btn btn-stop hidden" type="button">
+              <span id="stopBtnText">Stop</span>
+            </button>
+            <button id="applyBtn" class="btn btn-white" type="button">
+              <span id="applyBtnText">Enable Fake GPS</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: SAVED FAVORITE PLACES & PRIVACY-FIRST SETTINGS -->
+      <section id="tabPanelSaved" class="panel scroll-panel" aria-label="Saved & Settings">
+        <div class="saved-layout">
+          <!-- Save current coordinate -->
+          <div class="card">
+            <div class="card-head">
+              <span id="saveCurrentTitle" class="card-title">Save selected coordinate</span>
+              <code id="savePreviewCoords" class="card-mono">10.776900, 106.700900</code>
+            </div>
+            <div class="save-form">
+              <input id="saveNameInput" type="text" class="input" placeholder="Label (e.g. Office, Tokyo QA, NY Test)..." maxlength="60" autocomplete="off">
+              <button id="savePlaceBtn" class="btn btn-white" type="button">Save</button>
+            </div>
+          </div>
+
+          <!-- Saved locations list -->
+          <div class="card">
+            <div class="card-head">
+              <span id="savedListTitle" class="card-title">Saved Locations</span>
+              <span id="savedTotalHint" class="card-mono">0</span>
+            </div>
+            <div id="savedList" class="saved-list"></div>
+          </div>
+
+          <!-- Settings -->
+          <div class="card">
+            <div class="card-head">
+              <span id="settingsTitle" class="card-title">Spoofing Preferences</span>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-copy">
+                <div id="jitterTitle" class="setting-name">Natural GPS drift (±4m)</div>
+                <div id="jitterDesc" class="setting-desc">Adds subtle realistic coordinate &amp; accuracy variation (11–25m).</div>
+              </div>
+              <label class="switch-track">
+                <input type="checkbox" id="jitterCheck" checked>
+                <span class="switch-knob"></span>
+              </label>
+            </div>
+
+            <div class="hairline"></div>
+
+            <div class="setting-row">
+              <div class="setting-copy">
+                <div id="autoReloadSettingTitle" class="setting-name">Auto-reload active tab</div>
+                <div id="autoReloadSettingDesc" class="setting-desc">Refreshes the current page right after toggling Fake GPS.</div>
+              </div>
+              <label class="switch-track">
+                <input type="checkbox" id="autoReloadSettingCheck" checked>
+                <span class="switch-knob"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Privacy-First Footer -->
+          <div class="privacy-footer">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/>
+            </svg>
+            <span id="privacyFooterText">100% Free · Runs locally in your browser · Zero tracking or personal data collection.</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="lib/leaflet.js"></script>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
